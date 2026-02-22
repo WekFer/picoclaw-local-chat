@@ -122,15 +122,10 @@ class PicoclawServer:
             primary_mobile_addr = None
             
             for name, ip in ips:
-                if name == '推荐局域网':
-                    primary_mobile_addr = f"http://{ip}:{config.WEB_PORT}"
                 addresses.append({"name": name, "url": f"http://{ip}:{config.WEB_PORT}"})
-            
-            if not primary_mobile_addr:
-                for name, ip in ips:
-                    if ip != '127.0.0.1':
-                        primary_mobile_addr = f"http://{ip}:{config.WEB_PORT}"
-                        break
+                # 取第一个“局域网”作为推荐移动端地址
+                if name == '局域网' and not primary_mobile_addr:
+                    primary_mobile_addr = f"http://{ip}:{config.WEB_PORT}"
             
             if not primary_mobile_addr:
                 primary_mobile_addr = f"http://127.0.0.1:{config.WEB_PORT}"

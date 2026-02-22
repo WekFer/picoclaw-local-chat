@@ -10,9 +10,10 @@ import sys
 import os
 import signal
 import logging
+import webbrowser
 from pathlib import Path
 
-from config import config
+from config import config, print_startup_banner
 from logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ class Launcher:
         self.processes = []
         self.shutdown_event = asyncio.Event()
         self.logger = logging.getLogger(f"{__name__}.Launcher")
+        self.server = None
         
         # 设置信号处理
         signal.signal(signal.SIGINT, self._signal_handler)
@@ -86,6 +88,13 @@ class Launcher:
         except Exception as e:
             self.logger.error(f"启动Web界面服务器失败: {e}", exc_info=True)
             raise
+            
+    async def open_browser(self):
+        """延迟后自动打开浏览器"""
+        await asyncio.sleep(1.0)
+        url = f"http://127.0.0.1:{config.WEB_PORT}"
+        self.logger.info(f"正在自动打开浏览器访问: {url}")
+        webbrowser.open(url)
     
     async def check_dependencies(self):
         """检查依赖"""
@@ -118,10 +127,16 @@ class Launcher:
         # 检查依赖
         if not await self.check_dependencies():
             return 1
+            
+        # 打印启动信息
+        print_startup_banner(config)
         
         # 创建任务
         websocket_task = asyncio.create_task(self.start_websocket_server())
         web_task = asyncio.create_task(self.start_web_server())
+        
+        # 自动打开浏览器
+        asyncio.create_task(self.open_browser())
         
         try:
             # 等待任意任务完成或收到关闭信号

@@ -19,7 +19,7 @@ class Config:
     WS_PORT: int = 3002  # 区别于 nanobot 的 3001
     
     # Web 界面配置
-    WEB_HOST: str = "127.0.0.1"
+    WEB_HOST: str = "0.0.0.0"
     WEB_PORT: int = 8081  # 区别于 nanobot 的 8080
     
     # 消息配置
@@ -60,47 +60,53 @@ class Config:
 
 def get_local_ips() -> List[Tuple[str, str]]:
     """
-    获取本机所有可能的 IP 地址
-    
-    Returns:
-        List[Tuple[描述, IP地址]]
+    获取本机所有可能的 IP 地址，并智能过滤虚拟网卡
     """
     import socket
     
-    ips = [("本地回环", "127.0.0.1")]
+    ips = [("本机访问", "127.0.0.1")]
+    lan_ips = []
     
     try:
         hostname = socket.gethostname()
+        all_ips = socket.gethostbyname_ex(hostname)[2]
         
-        # 获取所有 IP 地址
-        for ip in socket.gethostbyname_ex(hostname)[2]:
-            if not ip.startswith("127."):
-                ips.append(("局域网", ip))
-        
-        # 获取主 IP 地址
+        for ip in all_ips:
+            # 过滤掉回环和常见的虚拟网卡/代理 IP (比如 Clash 的 198.18.x.x)
+            if not ip.startswith("127.") and not ip.startswith("198.18.") and not ip.startswith("169.254."):
+                lan_ips.append(ip)
+                
+        # 尝试智能测探
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        primary_ip = None
         try:
             s.connect(("8.8.8.8", 80))
-            primary_ip = s.getsockname()[0]
-            
-            # 检查是否已存在
-            if not any(ip[1] == primary_ip for ip in ips):
-                ips.append(("推荐局域网", primary_ip))
+            detected_ip = s.getsockname()[0]
+            if not detected_ip.startswith("127.") and not detected_ip.startswith("198.18."):
+                primary_ip = detected_ip
+        except Exception:
+            pass
         finally:
             s.close()
             
+        # 如果测探到的不是代理 IP，把它放首位
+        if primary_ip and primary_ip in lan_ips:
+            lan_ips.remove(primary_ip)
+            lan_ips.insert(0, primary_ip)
+        elif primary_ip:
+            lan_ips.insert(0, primary_ip)
+            
+        # 再对私有网段提权 (192.168.x.x)
+        lan_ips.sort(key=lambda ip: 0 if ip.startswith("192.168.") else 1)
+        
+        for ip in lan_ips:
+            ips.append(("局域网", ip))
+            
     except Exception as e:
         logger.error(f"获取本地 IP 地址失败: {e}")
-    
-    # 去重
-    unique_ips = []
-    seen = set()
-    for desc, ip in ips:
-        if ip not in seen:
-            seen.add(ip)
-            unique_ips.append((desc, ip))
-    
-    return unique_ips
+        
+    # 如果没找到，退回 127.0.0.1
+    return ips
 
 
 def print_startup_banner(config: Config):
@@ -115,17 +121,15 @@ def print_startup_banner(config: Config):
     Picoclaw 配置地址: ws://127.0.0.1:{config.WS_PORT}
 
 🌐 Web 界面访问地址:
-   本机访问: http://127.0.0.1:{config.WEB_PORT}
+   Web界面可在: http://127.0.0.1:{config.WEB_PORT}
 """
     
     # 添加局域网地址
     lan_ip = None
     for desc, ip in ips:
-        if desc == "推荐局域网":
+        if desc == "局域网" and ip != "127.0.0.1":
             lan_ip = ip
             break
-        elif ip != "127.0.0.1" and not lan_ip:
-            lan_ip = ip
     
     if lan_ip:
         banner += f"   局域网  : http://{lan_ip}:{config.WEB_PORT}\n"

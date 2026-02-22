@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,8 +8,11 @@
     <script src="js/marked.min.js"></script>
     <script src="js/qrcode.min.js"></script>
     <style>
-        /* ===== Reset & Base ===== */
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -19,7 +23,7 @@
             height: 100vh;
         }
 
-        /* ===== Header ===== */
+        /* ===== 顶栏 ===== */
         #header {
             padding: 12px 20px;
             background: #2f3136;
@@ -27,11 +31,15 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
             flex-shrink: 0;
         }
 
-        .header-title { font-weight: bold; font-size: 18px; white-space: nowrap; }
+        .header-title {
+            font-weight: bold;
+            font-size: 18px;
+            white-space: nowrap;
+        }
 
         .status {
             font-size: 13px;
@@ -42,7 +50,8 @@
         }
 
         .dot {
-            height: 10px; width: 10px;
+            height: 10px;
+            width: 10px;
             background-color: #ed4245;
             border-radius: 50%;
             display: inline-block;
@@ -50,180 +59,508 @@
             transition: background-color 0.3s;
         }
 
-        /* chat.js 会给 statusDot 加 .connected */
         .dot.connected {
             background-color: #3ba55c;
             box-shadow: 0 0 5px #3ba55c;
         }
 
-        /* QR 按钮区 */
+        /* 二维码按钮 */
         #address-container {
-            flex: 1; margin: 0 20px;
-            display: flex; justify-content: center; align-items: center;
+            flex: 1;
+            margin: 0 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         #qrcode-btn {
-            background: #5865f2; color: white; border: none;
-            border-radius: 6px; padding: 6px 14px; font-size: 13px;
-            cursor: pointer; transition: background 0.2s; white-space: nowrap;
+            background: #5865f2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
         }
-        #qrcode-btn:hover:not(:disabled) { background: #4752c4; }
+
+        #qrcode-btn:hover:not(:disabled) {
+            background: #4752c4;
+        }
+
         #qrcode-btn:disabled {
-            background: #4f545c; color: #72767d;
-            cursor: not-allowed; opacity: 0.6;
+            background: #4f545c;
+            color: #72767d;
+            cursor: not-allowed;
+            opacity: 0.6;
         }
 
-        /* ===== 聊天消息区 ===== */
+        /* ===== 消息区 ===== */
         #messagesContainer {
-            flex: 1; overflow-y: auto; padding: 20px;
-            display: flex; flex-direction: column;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
         }
 
-        /* —— 以下样式覆盖 chat.js 生成的消息 DOM —— */
-        .message { margin-bottom: 16px; max-width: 75%; }
-        .message.user { margin-left: auto; }
-
-        .message-content {
-            padding: 10px 16px; border-radius: 8px;
-            font-size: 15px; word-wrap: break-word;
-            line-height: 1.6; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        .msg-row {
+            display: flex;
+            width: 100%;
+            gap: 12px;
+            align-items: flex-start;
         }
 
-        .message.picoclaw .message-content {
-            background: #36393f; color: #dcddde;
-            border-radius: 4px 8px 8px 8px;
+        .msg-row.user {
+            justify-content: flex-end;
         }
 
-        .message.user .message-content {
-            background: #5865f2; color: white;
-            border-radius: 8px 4px 8px 8px;
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: #5865f2;
+            flex-shrink: 0;
+            margin-top: 4px;
         }
 
-        .message-sender {
-            font-size: 13px; color: #72767d;
-            margin-bottom: 4px; font-weight: 600;
-        }
-        .message.user .message-sender {
-            color: rgba(255,255,255,0.7); text-align: right;
+        .msg-row.picoclaw .avatar {
+            background: #3ba55c;
         }
 
-        .message-time { font-size: 11px; color: #4f545c; margin-top: 4px; }
-        .message.user .message-time {
-            color: rgba(255,255,255,0.5); text-align: right;
+        .msg-row.user .avatar {
+            display: none;
+        }
+
+        .bubble-container {
+            max-width: 75%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg-row.user .bubble-container {
+            align-items: flex-end;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 4px;
+            gap: 8px;
+        }
+
+        .msg-row.user .header-row {
+            flex-direction: row-reverse;
+        }
+
+        .sender-name {
+            font-size: 14px;
+            color: #72767d;
+            margin-bottom: 0;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        .bubble-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .copy-btn {
+            background: #4f545c;
+            color: #eeeeee;
+            border: none;
+            border-radius: 4px;
+            padding: 3px 11px;
+            font-size: 12px;
+            /* slightly smaller to fit well with time */
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+        }
+
+        .copy-btn:hover {
+            background: #686d73;
+        }
+
+        .copy-btn:active {
+            background: #3ba55c;
+        }
+
+        .bubble {
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            word-wrap: break-word;
+            background: #36393f;
+            color: #dcddde;
+            line-height: 1.6;
+            width: fit-content;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .msg-row.user .bubble {
+            background: #5865f2;
+            color: white;
         }
 
         /* Markdown 暗色适配 */
-        .markdown-content { line-height: 1.6; }
-        .markdown-content p { margin: 4px 0; }
-        .markdown-content p:last-child { margin-bottom: 0; }
+        .markdown-content {
+            line-height: 1.6;
+        }
+
+        .markdown-content p {
+            margin: 4px 0;
+        }
+
+        .markdown-content p:last-child {
+            margin-bottom: 0;
+        }
 
         .markdown-content code {
-            background: rgba(0,0,0,0.3); padding: 2px 5px;
-            border-radius: 3px; font-family: Consolas, 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: Consolas, 'Courier New', monospace;
             font-size: 0.9em;
         }
-        .message.user .markdown-content code { background: rgba(255,255,255,0.2); }
+
+        .msg-row.user .markdown-content code {
+            background: rgba(255, 255, 255, 0.2);
+        }
 
         .markdown-content pre {
-            background: rgba(0,0,0,0.3); padding: 10px;
-            border-radius: 5px; overflow-x: auto; margin: 8px 0;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 8px 0;
         }
-        .message.user .markdown-content pre { background: rgba(255,255,255,0.15); }
-        .markdown-content pre code { background: none; padding: 0; }
 
-        .markdown-content a { color: #00b0f4; }
-        .markdown-content ul, .markdown-content ol { margin-left: 20px; margin-top: 4px; }
-        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
-            margin-top: 12px; margin-bottom: 4px;
+        .msg-row.user .markdown-content pre {
+            background: rgba(255, 255, 255, 0.15);
         }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .markdown-content a {
+            color: #00b0f4;
+        }
+
+        .markdown-content ul,
+        .markdown-content ol {
+            margin-left: 20px;
+            margin-top: 4px;
+        }
+
+        .markdown-content h1,
+        .markdown-content h2,
+        .markdown-content h3 {
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+
         .markdown-content blockquote {
-            border-left: 3px solid #4f545c; padding-left: 12px;
-            margin: 4px 0; color: #a0a0a0;
+            border-left: 3px solid #4f545c;
+            padding-left: 12px;
+            margin: 4px 0;
+            color: #a0a0a0;
         }
 
-        /* 空白提示 */
         .empty-state {
-            text-align: center; padding: 60px 20px;
-            color: #72767d; font-size: 16px;
+            text-align: center;
+            padding: 60px 20px;
+            color: #72767d;
+            font-size: 16px;
         }
 
         .sync-message {
-            text-align: center; font-size: 12px;
-            color: #4f545c; margin: 8px 0;
+            text-align: center;
+            font-size: 12px;
+            color: #4f545c;
+            margin: 8px 0;
         }
 
         /* ===== 输入区 ===== */
         #input-area {
-            position: relative; background: #36393f;
-            padding: 16px 20px; border-top: 1px solid #1a1b1e;
+            position: relative;
+            background: #36393f;
+            padding: 16px 20px;
+            border-top: 1px solid #1a1b1e;
             flex-shrink: 0;
         }
 
         #resizer {
-            position: absolute; top: 0; left: 0; right: 0;
-            height: 6px; cursor: ns-resize; z-index: 10;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            cursor: ns-resize;
+            z-index: 10;
         }
-        #resizer:hover { background: rgba(88,101,242,0.25); }
 
-        #messageForm { display: flex; gap: 10px; }
+        #resizer:hover {
+            background: rgba(88, 101, 242, 0.25);
+        }
+
+        #messageForm {
+            display: flex;
+            gap: 10px;
+        }
 
         #messageInput {
-            flex: 1; background: #40444b; color: #dcddde;
-            border: none; padding: 12px; border-radius: 8px;
-            height: 60px; min-height: 40px; max-height: 500px;
-            outline: none; font-size: 14px; font-family: inherit;
-            resize: none; line-height: 1.5;
+            flex: 1;
+            background: #40444b;
+            color: #dcddde;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            height: 120px;
+            min-height: 40px;
+            max-height: 500px;
+            outline: none;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            line-height: 1.5;
         }
-        #messageInput:focus { background: #454950; }
-        #messageInput::placeholder { color: #72767d; }
+
+        #messageInput:focus {
+            background: #454950;
+        }
+
+        #messageInput::placeholder {
+            color: #72767d;
+        }
 
         #sendBtn {
-            background: #5865f2; color: white; border: none;
-            padding: 0 25px; border-radius: 8px; cursor: pointer;
-            font-weight: bold; font-size: 14px; transition: all 0.2s;
+            background: #5865f2;
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.2s;
             white-space: nowrap;
         }
-        #sendBtn:hover:not(:disabled) { background: #4752c4; }
+
+        #sendBtn:hover:not(:disabled) {
+            background: #4752c4;
+        }
+
         #sendBtn:disabled {
-            background: #4f545c; color: #72767d;
-            cursor: not-allowed; opacity: 0.6;
+            background: #4f545c;
+            color: #72767d;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* 发送模式切换样式 */
+        #send-mode-config {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #b9bbbe;
+            user-select: none;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 20px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #4f545c;
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #5865f2;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(14px);
+        }
+
+        .send-tip {
+            color: #72767d;
+            margin-left: auto;
         }
 
         /* ===== 通知 ===== */
         .notification {
-            position: fixed; top: 20px; right: 20px;
-            padding: 12px 20px; border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             transform: translateX(120%);
             transition: transform 0.3s ease;
-            z-index: 1000; color: white; font-size: 14px;
+            z-index: 1000;
+            color: white;
+            font-size: 14px;
         }
-        .notification.show { transform: translateX(0); }
-        .notification.error   { background: #ed4245; }
-        .notification.warning { background: #faa61a; }
-        .notification.info    { background: #5865f2; }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: #ed4245;
+        }
+
+        .notification.warning {
+            background: #faa61a;
+        }
+
+        .notification.info {
+            background: #5865f2;
+        }
 
         /* ===== 滚动条 ===== */
-        #messagesContainer::-webkit-scrollbar { width: 8px; }
-        #messagesContainer::-webkit-scrollbar-track { background: transparent; }
-        #messagesContainer::-webkit-scrollbar-thumb {
-            background: #2f3136; border-radius: 4px;
+        #messagesContainer::-webkit-scrollbar {
+            width: 8px;
         }
-        #messagesContainer::-webkit-scrollbar-thumb:hover { background: #36393f; }
+
+        #messagesContainer::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #messagesContainer::-webkit-scrollbar-thumb {
+            background: #2f3136;
+            border-radius: 4px;
+        }
+
+        #messagesContainer::-webkit-scrollbar-thumb:hover {
+            background: #3a3d42;
+        }
+
+        .mobile-toggle-btn {
+            display: none;
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            background: #5865f2;
+            color: white;
+            border-radius: 50%;
+            border: 2px solid #36393f;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+            user-select: none;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+
+        .mobile-toggle-btn.collapsed {
+            transform: translateX(-50%) rotate(180deg);
+        }
 
         /* ===== 移动端 ===== */
         @media (max-width: 600px) {
-            .message { max-width: 90%; }
-            #address-container { display: none; }
-            #header { padding: 10px 15px; }
-            #input-area { padding: 12px 15px; }
-            #messagesContainer { padding: 15px; }
+            #send-mode-config {
+                display: none !important;
+            }
+
+            .mobile-toggle-btn {
+                display: flex;
+            }
+
+            #input-area {
+                position: relative;
+            }
+
+            #messageInput {
+                height: 120px;
+                transition: height 0.3s ease;
+            }
+
+            .bubble-container {
+                max-width: 90% !important;
+            }
+
+            .msg-row.picoclaw .avatar {
+                display: none !important;
+            }
+
+            .msg-row.picoclaw {
+                flex-direction: column !important;
+                align-items: flex-start;
+                gap: 0 !important;
+            }
+
+            #address-container {
+                display: none;
+            }
+
+            #header {
+                padding: 10px 15px;
+            }
+
+            #input-area {
+                padding: 12px 15px;
+            }
+
+            #messagesContainer {
+                padding: 15px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <!-- ===== 顶栏 ===== -->
+    <!-- 顶栏 -->
     <div id="header">
         <div class="header-title">Picoclaw</div>
         <div id="address-container">
@@ -235,7 +572,7 @@
         </div>
     </div>
 
-    <!-- chat.js 需要但 UI 不展示的隐藏元素 -->
+    <!-- chat.js 需要但不必展示的隐藏元素 -->
     <div style="display:none;">
         <span id="picoclawStatus"></span>
         <span id="connectedDevices"></span>
@@ -243,146 +580,145 @@
         <ul id="addressList"></ul>
     </div>
 
-    <!-- ===== 聊天区 ===== -->
+    <!-- 消息区 -->
     <div id="messagesContainer">
         <div class="empty-state">
             <p>暂无消息，发送第一条消息开始聊天</p>
         </div>
     </div>
 
-    <!-- ===== 输入区 ===== -->
+    <!-- 输入区 -->
     <div id="input-area">
+        <button id="mobileToggleBtn" class="mobile-toggle-btn">▼</button>
         <div id="resizer"></div>
+        <div id="send-mode-config">
+            <label class="toggle-switch">
+                <input type="checkbox" id="sendModeToggle">
+                <span class="slider"></span>
+            </label>
+            <span>回车键发送</span>
+            <span id="sendTip" class="send-tip">当前: Enter 换行, Ctrl+Enter 发送</span>
+        </div>
         <form id="messageForm">
-            <textarea id="messageInput"
-                      placeholder="发送消息… (Enter 换行，Ctrl+Enter 发送)"
-                      autofocus></textarea>
-            <button type="submit" id="sendBtn">发送</button>
+            <textarea id="messageInput" placeholder="发送消息…" autofocus></textarea>
+            <button type="button" id="sendBtn">发送</button>
         </form>
     </div>
 
-    <!-- 通知容器 -->
     <div class="notification" id="notification"></div>
 
-    <!-- 复用可工作的 chat.js -->
-    <script src="js/chat.js"></script>
+    <!-- 加载 chat.js（所有消息收发逻辑） -->
+    <script src="js/chat.js?v=8"></script>
 
+    <!-- 页面专属功能：拖拽调整高度 + 二维码 -->
     <script>
-    (function () {
-        /* ========== 1. Ctrl+Enter 发送 / Enter 换行 ========== */
-        var msgInput = document.getElementById('messageInput');
-        var msgForm  = document.getElementById('messageForm');
+        (function () {
 
-        msgInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && e.ctrlKey) {
-                e.preventDefault();
-                // 触发表单提交（chat.js 监听的 submit 事件）
-                if (msgForm.requestSubmit) {
-                    msgForm.requestSubmit();
-                } else {
-                    msgForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            var msgInput = document.getElementById('messageInput');
+            var resizer = document.getElementById('resizer');
+
+            /* ===== 移动端折叠输入框 ===== */
+            var mobileToggleBtn = document.getElementById('mobileToggleBtn');
+            if (mobileToggleBtn) {
+                if (window.innerWidth <= 600) {
+                    msgInput.style.height = '120px';
                 }
+                mobileToggleBtn.addEventListener('click', function () {
+                    if (this.classList.contains('collapsed')) {
+                        msgInput.style.height = '120px';
+                        this.classList.remove('collapsed');
+                    } else {
+                        msgInput.style.height = '40px';
+                        this.classList.add('collapsed');
+                    }
+                });
             }
-            // 单独 Enter → textarea 默认换行，不做拦截
-        });
 
-        /* ========== 2. 输入区拖拽调节高度 ========== */
-        var resizer = document.getElementById('resizer');
+            /* ===== 拖拽调节输入区高度 ===== */
+            resizer.addEventListener('mousedown', function () {
+                document.body.style.cursor = 'ns-resize';
+                document.body.style.userSelect = 'none';
+                function onMove(ev) {
+                    var h = window.innerHeight - ev.clientY - 40;
+                    if (h >= 40 && h <= 500) msgInput.style.height = h + 'px';
+                }
+                function onUp() {
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    document.removeEventListener('mousemove', onMove);
+                    document.removeEventListener('mouseup', onUp);
+                }
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            });
 
-        resizer.addEventListener('mousedown', function () {
-            document.body.style.cursor     = 'ns-resize';
-            document.body.style.userSelect = 'none';
+            /* ===== 二维码 ===== */
+            var qrVisible = false;
 
-            function onMove(ev) {
-                var h = window.innerHeight - ev.clientY - 40;
-                if (h >= 40 && h <= 500) msgInput.style.height = h + 'px';
+            function getAddr() {
+                if (window.primaryMobileAddress) return window.primaryMobileAddress;
+                var list = document.getElementById('addressList');
+                var items = list.querySelectorAll('a, span, li');
+                for (var i = 0; i < items.length; i++) {
+                    var t = (items[i].href || items[i].textContent || '').trim();
+                    if (t.indexOf('http') === 0 &&
+                        t.indexOf('127.0.0.1') === -1 &&
+                        t.indexOf('localhost') === -1) return t;
+                }
+                return window.location.href;
             }
-            function onUp() {
-                document.body.style.cursor     = '';
-                document.body.style.userSelect = '';
-                document.removeEventListener('mousemove', onMove);
-                document.removeEventListener('mouseup',   onUp);
+
+            function showQR() {
+                var addr = getAddr();
+                var overlay = document.createElement('div');
+                overlay.id = 'qr-overlay';
+                overlay.style.cssText =
+                    'position:fixed;top:0;left:0;width:100%;height:100%;' +
+                    'background:rgba(0,0,0,0.7);z-index:1000;' +
+                    'display:flex;justify-content:center;align-items:center;';
+                var box = document.createElement('div');
+                box.style.cssText =
+                    'background:#fff;border-radius:12px;padding:24px;' +
+                    'text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.5);';
+                var qr = qrcode(4, 'L');
+                qr.addData(addr); qr.make();
+                box.innerHTML = qr.createImgTag(5, 8);
+                var info = document.createElement('div');
+                info.style.cssText = 'margin-top:12px;font-size:13px;color:#333;';
+                info.textContent = '扫码在局域网内访问 · 点击外部关闭';
+                box.appendChild(info);
+                overlay.appendChild(box);
+                document.body.appendChild(overlay);
+                overlay.addEventListener('click', function (e) { if (e.target === overlay) hideQR(); });
+                box.addEventListener('click', function (e) { e.stopPropagation(); });
+                qrVisible = true;
+                window._qrOverlay = overlay;
+                document.getElementById('qrcode-btn').textContent = '隐藏二维码';
             }
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup',   onUp);
-        });
 
-        /* ========== 3. 二维码功能 ========== */
-        var qrVisible = false;
-
-        function getAddr() {
-            var list  = document.getElementById('addressList');
-            var items = list.querySelectorAll('a, span, li');
-            for (var i = 0; i < items.length; i++) {
-                var t = (items[i].href || items[i].textContent || '').trim();
-                if (t.indexOf('http') === 0 &&
-                    t.indexOf('127.0.0.1') === -1 &&
-                    t.indexOf('localhost') === -1) return t;
+            function hideQR() {
+                if (window._qrOverlay) { window._qrOverlay.remove(); window._qrOverlay = null; }
+                qrVisible = false;
+                document.getElementById('qrcode-btn').textContent = '点击生成二维码';
             }
-            return window.location.href;
-        }
 
-        function showQR() {
-            var addr = getAddr();
-            var overlay = document.createElement('div');
-            overlay.id = 'qr-overlay';
-            overlay.style.cssText =
-                'position:fixed;top:0;left:0;width:100%;height:100%;' +
-                'background:rgba(0,0,0,0.7);z-index:1000;' +
-                'display:flex;justify-content:center;align-items:center;';
+            document.getElementById('qrcode-btn').addEventListener('click', function () {
+                qrVisible ? hideQR() : showQR();
+            });
 
-            var box = document.createElement('div');
-            box.style.cssText =
-                'background:#fff;border-radius:12px;padding:24px;' +
-                'text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.5);';
+            new MutationObserver(function () {
+                if (document.getElementById('addressList').children.length > 0)
+                    document.getElementById('qrcode-btn').disabled = false;
+            }).observe(document.getElementById('addressList'), { childList: true, subtree: true });
 
-            var qr = qrcode(4, 'L');
-            qr.addData(addr);
-            qr.make();
-            box.innerHTML = qr.createImgTag(5, 8);
+            setTimeout(function () {
+                var h = window.location.hostname;
+                if (h !== 'localhost' && h !== '127.0.0.1')
+                    document.getElementById('qrcode-btn').disabled = false;
+            }, 2000);
 
-            var info = document.createElement('div');
-            info.style.cssText = 'margin-top:12px;font-size:13px;color:#333;';
-            info.textContent   = '扫码在局域网内访问 · 点击外部关闭';
-            box.appendChild(info);
-
-            overlay.appendChild(box);
-            document.body.appendChild(overlay);
-
-            overlay.addEventListener('click', function (e) { if (e.target === overlay) hideQR(); });
-            box.addEventListener('click', function (e) { e.stopPropagation(); });
-
-            qrVisible = true;
-            window._qrOverlay = overlay;
-            document.getElementById('qrcode-btn').textContent = '隐藏二维码';
-        }
-
-        function hideQR() {
-            if (window._qrOverlay) { window._qrOverlay.remove(); window._qrOverlay = null; }
-            qrVisible = false;
-            document.getElementById('qrcode-btn').textContent = '点击生成二维码';
-        }
-
-        document.getElementById('qrcode-btn').addEventListener('click', function () {
-            qrVisible ? hideQR() : showQR();
-        });
-
-        // 监听 addressList 变化以启用二维码按钮
-        new MutationObserver(function () {
-            if (document.getElementById('addressList').children.length > 0) {
-                document.getElementById('qrcode-btn').disabled = false;
-            }
-        }).observe(document.getElementById('addressList'), { childList: true, subtree: true });
-
-        // 备用：如果当前已不是 localhost 则直接启用
-        setTimeout(function () {
-            var h = window.location.hostname;
-            if (h !== 'localhost' && h !== '127.0.0.1') {
-                document.getElementById('qrcode-btn').disabled = false;
-            }
-        }, 2000);
-
-    })();
+        })();
     </script>
 </body>
+
 </html>
